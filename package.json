@@ -20,7 +20,7 @@
     "bittorrent-tracker": "11.2.3",
     "capacitor-intent-uri": "^0.0.2",
     "capacitor-nodejs": "github:hayase-app/capacitor-nodejs",
-    "concurrently": "^10.0.6",
+    "concurrently": "^10.0.7",
     "copy-webpack-plugin": "^14.0.0",
     "cordova-plugin-pip": "^0.0.2",
     "cordova-res": "^0.15.4",
@@ -56,5 +56,5 @@
     "dev:logcat-disable": "adb shell setprop persist.log.tag S",
     "test:e2e": "cross-env NODE_ENV=production run-s build:web dev:android"
   },
-  "version": "6.5.7"
+  "version": "6.5.8"
 }

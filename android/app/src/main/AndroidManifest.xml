@@ -39,6 +39,17 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="https" android:host="hayase.watch" android:pathPrefix="/anime/" />
+                <data android:scheme="https" android:host="hayase.watch" android:pathPrefix="/w2g/" />
+                <data android:scheme="https" android:host="hayase.watch" android:pathPrefix="/debug" />
+                <data android:scheme="https" android:host="hayase.watch" android:pathPrefix="/schedule" />
+                <data android:scheme="https" android:host="hayase.watch" android:pathPrefix="/authorize" />
+            </intent-filter>
         </activity>
 
         <service

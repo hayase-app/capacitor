@@ -48,8 +48,18 @@ if (!window.native) {
   screen.orientation.unlock = () => ScreenOrientation.unlock()
 
   const protocolRx = /hayase:\/\/([a-z0-9]+)\/(.*)/i
+  const appLinkRx = /^https:\/\/hayase\.watch\/([a-z0-9]+)(?:\/([^?#]*))?(?:\?([^#]*))?(?:#.*)?$/i
 
   function _parseProtocol (text: string) {
+    const appLink = text.match(appLinkRx)
+    if (appLink) {
+      const [target, path, query] = appLink.slice(1)
+      return {
+        target: target!,
+        value: path ?? (query ? '?' + query : undefined)
+      }
+    }
+
     const match = text.match(protocolRx)
     if (!match) return null
     return {
