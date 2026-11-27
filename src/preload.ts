@@ -44,8 +44,11 @@ if (!window.native) {
 
   SystemBars.hide({ bar: SystemBarType.StatusBar })
 
-  screen.orientation.lock = orientation => ScreenOrientation.lock({ orientation })
-  screen.orientation.unlock = () => ScreenOrientation.unlock()
+  // On iOS the page's own lock locks WebKit's fullscreen view; the plugin can't, as it's not the app's.
+  if (isAndroid) {
+    screen.orientation.lock = orientation => ScreenOrientation.lock({ orientation })
+    screen.orientation.unlock = () => ScreenOrientation.unlock()
+  }
 
   const protocolRx = /hayase:\/\/([a-z0-9]+)\/(.*)/i
   const appLinkRx = /^https:\/\/hayase\.watch\/([a-z0-9]+)(?:\/([^?#]*))?(?:\?([^#]*))?(?:#.*)?$/i
