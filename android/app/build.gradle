@@ -100,6 +100,7 @@ dependencies {
     implementation 'androidx.media:media:1.7.0' // For media notification/compat
     implementation 'com.android.volley:volley:1.2.1' // HTTP(s) client
     implementation 'androidx.browser:browser:1.9.0' // Custom Tabs, same version as @capacitor/browser
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion" // Document start scripts, same version as @capacitor/android
 
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"

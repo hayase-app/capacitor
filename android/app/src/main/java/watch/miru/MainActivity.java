@@ -39,6 +39,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import net.hampoelz.capacitor.nodejs.CapacitorNodeJSPlugin;
 import net.hampoelz.capacitor.nodejs.CapacitorNodeJS;
@@ -55,6 +57,7 @@ import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URI;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +70,7 @@ public class MainActivity extends BridgeActivity {
   private static final int CUSTOM_TAB_REQUEST_CODE = 61454;
   private ValueCallback<Uri[]> filePathCallback;
   private boolean isFullscreen = false;
+  private boolean isPreloadAtDocumentStart = false;
 
   private static final long RENDER_PROCESS_RESTART_INTERVAL_MS = 30000;
   private static long lastRenderProcessGoneTime = 0;
@@ -192,6 +196,9 @@ public class MainActivity extends BridgeActivity {
 
     super.onCreate(savedInstanceState);
 
+    // super.onCreate starts the first page load. The page commits only after onCreate returns.
+    addPreloadScript(getBridge().getWebView());
+
     startNodeEngineWithCustomArgs();
 
     try {
@@ -275,6 +282,8 @@ public class MainActivity extends BridgeActivity {
       @Override
       public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
         super.onPageStarted(view, url, favicon);
+        // This client replaces BridgeWebViewClient. Remove the plugin listeners of the previous page, as BridgeWebViewClient does.
+        getBridge().reset();
         if (isAppUrl(url)) {
           appLoadFailed = false;
         }
@@ -285,7 +294,9 @@ public class MainActivity extends BridgeActivity {
         // Only inject JavaScript for allowed URLs.
         super.onPageFinished(view, url);
         if (isAppUrl(url) && !appLoadFailed) {
-          injectJavaScript(view);
+          if (!isPreloadAtDocumentStart) {
+            injectJavaScript(view);
+          }
           configureSystemBars();
           getSharedPreferences("hayase", MODE_PRIVATE).edit().putBoolean("sw_installed", true).apply();
         }
@@ -713,21 +724,49 @@ public class MainActivity extends BridgeActivity {
     }
   }
 
-  private void injectJavaScript(WebView webView) {
+  private void addPreloadScript(WebView webView) {
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+      Log.w("Preload", "DOCUMENT_START_SCRIPT is not supported, preload.js runs on page finish");
+      return;
+    }
+
+    String jsCode = readPreloadScript();
+    if (jsCode == null) {
+      return;
+    }
+
+    // Use the same origin rule as the Capacitor bridge script.
+    String appOrigin = Uri.parse(getBridge().getAppUrl()).buildUpon().path(null).fragment(null).clearQuery().build().toString();
+    try {
+      WebViewCompat.addDocumentStartJavaScript(webView, jsCode, Collections.singleton(appOrigin));
+      isPreloadAtDocumentStart = true;
+    } catch (IllegalArgumentException e) {
+      Log.e("Preload", "Failed to add preload.js as a document start script for " + appOrigin, e);
+    }
+  }
+
+  private String readPreloadScript() {
     try {
       InputStream inputStream = getAssets().open("public/preload.js");
       byte[] buffer = new byte[inputStream.available()];
       inputStream.read(buffer);
       inputStream.close();
 
-      String jsCode = new String(buffer, StandardCharsets.UTF_8);
-
-      // The 'null' second argument is a callback that we don't need here.
-      webView.evaluateJavascript(jsCode, null);
-
+      return new String(buffer, StandardCharsets.UTF_8);
     } catch (IOException e) {
       e.printStackTrace();
+      return null;
     }
+  }
+
+  private void injectJavaScript(WebView webView) {
+    String jsCode = readPreloadScript();
+    if (jsCode == null) {
+      return;
+    }
+
+    // The 'null' second argument is a callback that we don't need here.
+    webView.evaluateJavascript(jsCode, null);
   }
 
   private void handleDataDownload(String url, String mimeType) throws Exception {
